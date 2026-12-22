@@ -14,6 +14,11 @@ services:
     restart: unless-stopped
   rabbitmq:
     image: rabbitmq:4.4-management
+    # RabbitMQ stores its data under the host name, so the name must stay the same for queued work to be found again.
+    hostname: rabbitmq
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    restart: unless-stopped
   file-storage:
     image: ghcr.io/mini-maxit/file-storage:latest
     environment:
@@ -23,6 +28,7 @@ services:
       - SIGNING_SECRET=kT0E394Tvs
     volumes:
       - file-storage-media:/data
+    restart: unless-stopped
   backend:
     image: ghcr.io/mini-maxit/backend:latest
     depends_on:
@@ -46,6 +52,7 @@ services:
       - FILE_STORAGE_PORT=8080
       - FILE_STORAGE_PUBLIC_URL=http://localhost/files
       - CORS_ALLOWED_ORIGINS=http://localhost
+    restart: unless-stopped
   db:
     image: postgres:17
     environment:
@@ -58,6 +65,7 @@ services:
       retries: 5
     volumes:
       - pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
   worker:
     image: ghcr.io/mini-maxit/worker:latest
     depends_on:
@@ -79,6 +87,7 @@ services:
       - WORKER_QUEUE_NAME=worker_queue
       - STORAGE_HOST=file-storage
       - STORAGE_PORT=8080
+    restart: unless-stopped
   frontend:
     image: ghcr.io/mini-maxit/frontend:latest
     depends_on:
@@ -86,9 +95,10 @@ services:
     environment:
       - PUBLIC_BACKEND_API_URL=http://localhost/api/v1
       - ORIGIN=http://localhost
-      - BODY_SIZE_LIMIT=20M
+      - BODY_SIZE_LIMIT=50M
     expose:
       - "3000"
+    restart: unless-stopped
 volumes:
   file-storage-media:
     driver: local
@@ -97,6 +107,7 @@ volumes:
       type: none
       device: ./volumes/file-storage-media
   jobs-data:
+  rabbitmq-data:
   pgdata:
     driver: local
     driver_opts:
